@@ -1,0 +1,116 @@
+# Mochi on GitHub
+
+> Mochi is a small animated creature for a GitHub profile README. A GitHub Action draws him as two SVG files (light and dark) in the user's own profile repository, and his mood depends on the user's recent commits. This file tells a coding agent how to add him to someone's profile.
+
+There is no server, no account and nothing to install. Everything is one Python file (`card.py`, standard library only) run by a composite action (`action.yml`).
+
+## Before you start
+
+Ask the user for these. Do not make them up:
+
+- **name**: the big line on the card. If they have no preference, leave it out and the name on their GitHub profile is used.
+- **role**: the second line, like `founding researcher at supermemory`. Whatever follows the last " at " is shown in bold.
+- **fields**: the third line, in gray, like `continual learning, AI memory, vision models`.
+- **hemisphere**: only matters if they are in the southern hemisphere (it decides when he wears a scarf).
+- **logo** (optional): whether they want the logo of where they work next to its name. If yes, they need to give you an SVG of it.
+
+`role` and `fields` can each be left out.
+
+## Steps
+
+1. Find the profile repository. It is the public repository with the same name as the user's GitHub username (`octocat/octocat`), with a `README.md` at its root. If it does not exist, create it as a public repository with a `README.md`.
+
+2. Add `.github/workflows/mochi.yml` to that repository:
+
+```yaml
+name: mochi
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mochi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: sohamd22/mochi-github@v1
+        with:
+          name: Your Name
+          role: what you do at where you do it
+          fields: a few, things, you love
+```
+
+3. Put this at the top of `README.md`, above everything else. Keep the `<p>` wrapper: without it GitHub leaves no space between the card and the text under it.
+
+```html
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="mochi-dark.svg">
+    <img alt="Mochi, whose mood follows my commits" src="mochi-light.svg" width="830">
+  </picture>
+</p>
+```
+
+4. Commit and push both changes to the default branch.
+
+5. Run the workflow once, from the Actions tab or with `gh workflow run mochi.yml`. It writes `mochi-light.svg` and `mochi-dark.svg` to the repository root and commits them as `github-actions[bot]`.
+
+6. Check that both SVG files now exist in the repository and that the card shows on `https://github.com/<username>`.
+
+After that he is redrawn every six hours, and a commit is only made when he has changed.
+
+## All the settings
+
+These go under `with:` in the workflow. All are optional.
+
+| Setting | What it does | Default |
+|---|---|---|
+| `name` | The big line. | The name on the user's GitHub profile |
+| `role` | The second line. Whatever follows the last " at " is bold. | none |
+| `fields` | The third line, in gray. | none |
+| `logo` | Path to an SVG logo in the repository. It is drawn in front of the bold part of `role`, on a small tinted scrap of paper. | none |
+| `color` | The logo's color, as six-digit hex. | The color of the words |
+| `south` | `true` for the southern hemisphere, where winter is June to August. | `false` |
+| `user` | Whose contribution graph to read. | The repository owner |
+| `path` | The folder to save the two SVG files in. | `.` (the repository root) |
+| `token` | Used to read the contribution graph. | The workflow's own token |
+
+## Things that go wrong
+
+- **`color` must be quoted.** Write `color: "#2a6df4"`. Without quotes YAML reads `#` as the start of a comment and the value is empty. It has to be six hex digits; names like `blue` are rejected.
+- **`logo` must be an SVG file committed to the profile repository**, with a `viewBox` (or a `width` and `height`). A logo drawn with `currentColor` takes `color`; any other logo keeps its own colors.
+- **Keep `permissions: contents: write`.** Without it the action cannot commit the two SVG files.
+- **If you set `path`**, use the same folder in the README's `srcset` and `src`.
+- **Use `@v1`**, not `@main`.
+- **Do not edit `mochi-light.svg` or `mochi-dark.svg` by hand.** They are overwritten on the next run. To change how he looks, change `card.py` in a fork and point the workflow at the fork.
+- **The profile repository must be public** for GitHub to show its README on the profile.
+- **Do not add a streak or a score.** He is deliberately not a productivity tracker: he only compares the user with their own last year, and none of his moods is a bad one.
+
+## What decides his mood
+
+Each is measured against the user's own last year of contributions.
+
+- **napping**: no commits for four days or more
+- **daydreaming**: no commits for two or three days
+- **curious**: a light day
+- **focused**: a day at or above the user's median active day
+- **thrilled**: a day in the user's top 10%
+
+What he wears is also tied to activity (a pencil when they have been busy, reading glasses after reviewing a pull request, a party hat after making a new repository, a scarf in winter, and so on). The README lists all of it.
+
+## Trying him without the Action
+
+```sh
+python3 card.py --user <username>                   # writes mochi-light.svg and mochi-dark.svg here
+python3 card.py --user <username> --mood thrilled   # or napping, daydreaming, curious, focused
+python3 card.py --help
+```
+
+## Files
+
+- [README.md](https://raw.githubusercontent.com/sohamd22/mochi-github/main/README.md): the same setup, written for people, plus what each thing he wears means
+- [action.yml](https://raw.githubusercontent.com/sohamd22/mochi-github/main/action.yml): the action and its inputs
+- [card.py](https://raw.githubusercontent.com/sohamd22/mochi-github/main/card.py): everything that draws him; the docstring at the top describes the moods, wardrobe and entrances in full
+- [examples/](https://github.com/sohamd22/mochi-github/tree/main/examples): all five moods, in light and dark
