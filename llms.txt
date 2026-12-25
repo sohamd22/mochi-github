@@ -1,6 +1,6 @@
 # Mochi on GitHub
 
-> Mochi is a small animated creature for a GitHub profile README. A GitHub Action draws him as two SVG files (light and dark) in the user's own profile repository, and his mood depends on the user's recent commits. This file tells a coding agent how to add him to someone's profile.
+> Mochi is a small animated creature for a GitHub profile README. A GitHub Action draws him as four SVG files (light and dark, each in a wide and a phone version) in the user's own profile repository, and his mood depends on the user's recent commits. This file tells a coding agent how to add him to someone's profile.
 
 There is no server, no account and nothing to install. Everything is one Python file (`card.py`, standard library only) run by a composite action (`action.yml`).
 
@@ -42,12 +42,14 @@ jobs:
           fields: a few, things, you love
 ```
 
-3. Put this at the top of `README.md`, above everything else. Keep the `<p>` wrapper: without it GitHub leaves no space between the card and the text under it.
+3. Put this at the top of `README.md`, above everything else. Keep the `<p>` wrapper: without it GitHub leaves no space between the card and the text under it. Keep the `<source>` lines in this order: when someone has forced GitHub to dark, GitHub shows the first dark one whatever its width rule says, and that has to be the wide card.
 
 ```html
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="mochi-dark.svg">
+    <source media="(min-width: 501px) and (prefers-color-scheme: dark)" srcset="mochi-dark.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="mochi-dark-phone.svg">
+    <source media="(max-width: 500px)" srcset="mochi-light-phone.svg">
     <img alt="Mochi, whose mood follows my commits" src="mochi-light.svg" width="830">
   </picture>
 </p>
@@ -55,9 +57,9 @@ jobs:
 
 4. Commit and push both changes to the default branch.
 
-5. Run the workflow once, from the Actions tab or with `gh workflow run mochi.yml`. It writes `mochi-light.svg` and `mochi-dark.svg` to the repository root and commits them as `github-actions[bot]`.
+5. Run the workflow once, from the Actions tab or with `gh workflow run mochi.yml`. It writes `mochi-light.svg`, `mochi-dark.svg`, `mochi-light-phone.svg` and `mochi-dark-phone.svg` to the repository root and commits them as `github-actions[bot]`.
 
-6. Check that both SVG files now exist in the repository and that the card shows on `https://github.com/<username>`.
+6. Check that all four SVG files now exist in the repository and that the card shows on `https://github.com/<username>`.
 
 After that he is redrawn every six hours, and a commit is only made when he has changed.
 
@@ -74,17 +76,18 @@ These go under `with:` in the workflow. All are optional.
 | `color` | The logo's color, as six-digit hex. | The color of the words |
 | `south` | `true` for the southern hemisphere, where winter is June to August. | `false` |
 | `user` | Whose contribution graph to read. | The repository owner |
-| `path` | The folder to save the two SVG files in. | `.` (the repository root) |
+| `path` | The folder to save the four SVG files in. | `.` (the repository root) |
 | `token` | Used to read the contribution graph. | The workflow's own token |
 
 ## Things that go wrong
 
 - **`color` must be quoted.** Write `color: "#2a6df4"`. Without quotes YAML reads `#` as the start of a comment and the value is empty. It has to be six hex digits; names like `blue` are rejected.
 - **`logo` must be an SVG file committed to the profile repository**, with a `viewBox` (or a `width` and `height`). A logo drawn with `currentColor` takes `color`; any other logo keeps its own colors.
-- **Keep `permissions: contents: write`.** Without it the action cannot commit the two SVG files.
+- **Keep `permissions: contents: write`.** Without it the action cannot commit the SVG files.
 - **If you set `path`**, use the same folder in the README's `srcset` and `src`.
 - **Use `@v1`**, not `@main`.
-- **Do not edit `mochi-light.svg` or `mochi-dark.svg` by hand.** They are overwritten on the next run. To change how he looks, change `card.py` in a fork and point the workflow at the fork.
+- **If the card is tiny on phones**, the README still has the older snippet, with only `mochi-light.svg` and `mochi-dark.svg` in it. Run the workflow once so the `-phone` files exist, then replace the snippet with the one above.
+- **Do not edit the SVG files by hand.** They are overwritten on the next run. To change how he looks, change `card.py` in a fork and point the workflow at the fork.
 - **The profile repository must be public** for GitHub to show its README on the profile.
 - **Do not add a streak or a score.** He is deliberately not a productivity tracker: he only compares the user with their own last year, and none of his moods is a bad one.
 
@@ -103,7 +106,7 @@ What he wears is also tied to activity (a pencil when they have been busy, readi
 ## Trying him without the Action
 
 ```sh
-python3 card.py --user <username>                   # writes mochi-light.svg and mochi-dark.svg here
+python3 card.py --user <username>                   # writes the four SVG files here
 python3 card.py --user <username> --mood thrilled   # or napping, daydreaming, curious, focused
 python3 card.py --help
 ```

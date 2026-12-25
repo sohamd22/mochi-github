@@ -41,7 +41,8 @@ He is painted, not drawn flat: a sheet of paper with three soft washes behind hi
 two others), light on him from the upper right, edges that wobble as if cut by hand, and a paper
 grain over all of it that stays put while he moves.
 
-This writes mochi-light.svg and mochi-dark.svg. They animate with CSS only, with the font
+This writes mochi-light.svg and mochi-dark.svg, and mochi-light-phone.svg and mochi-dark-phone.svg,
+a taller card for narrow screens with him under the words. They animate with CSS only, with the font
 inlined and no scripts, so GitHub shows them as plain images. Readers who ask for reduced
 motion get him standing still. Standard library only.
 
@@ -81,20 +82,36 @@ MOODS = {
     "thrilled": dict(skin=PINK, glow=(VIOLET, BLUE), happy=0.95, wide=1.04),
 }
 
-W, H = 830, 260
-CX, CY = 660, 127          # where he is
 K = 2.6                    # his size: he is drawn 2.6 times as large as in the app he comes from
 R = 19.5 * K               # body radius
-GROUND = CY + R + 13       # where his shadow lies
+
+
+def lay_out(card, lines=2):
+    """Set where everything goes, for one of the two cards and the number of lines under the name.
+    The wide one has him to the right of the words; the phone one has him centered under them."""
+    global PHONE, W, H, CX, CY, GROUND, TEXT_X, BASE, ROOM, PEN
+    PHONE = card == "phone"
+    if PHONE:
+        W, H = 420, 340 + 25 * lines
+        CX, CY = 210, 218 + 25 * lines
+        TEXT_X, BASE = 26, 64
+        ROOM = W - 2 * TEXT_X - 6
+        PEN = 0.55
+    else:
+        W, H = 830, 260
+        CX, CY = 660, 127                      # where he is
+        TEXT_X, BASE = 44, 113 + (2 - lines) * 12    # where the name starts: lower when there is less under it
+        ROOM = CX - R - 40 - TEXT_X            # how wide the words may be before they reach him
+        PEN = 0.66                             # his size while he is over at your name
+    GROUND = CY + R + 13                       # where his shadow lies
+
+
 # letter widths in hundredths of an em, measured from the font, for the characters from " " to "~"
 WIDTHS = [26, 24, 34, 70, 56, 75, 69, 17, 22, 22, 40, 56, 24, 33, 24, 42, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56,
           24, 24, 56, 56, 56, 52, 87, 64, 60, 70, 68, 58, 56, 73, 68, 25, 55, 63, 50, 84, 68, 75, 55, 77, 60, 56,
           59, 66, 66, 96, 64, 60, 58, 26, 45, 26, 55, 40, 29, 54, 59, 52, 59, 54, 34, 51, 55, 23, 23, 53, 26, 83,
           55, 58, 59, 59, 41, 47, 35, 55, 52, 75, 52, 52, 47, 24, 26, 24, 56]
 wide = lambda ch: 1.0 if ord(ch) > 0x2E7F else WIDTHS[ord(ch) - 32] / 100 if " " <= ch <= "~" else 0.55
-TEXT_X = 44
-ROOM = CX - R - 40 - TEXT_X  # how wide the words may be before they reach him
-PEN = 0.66                 # his size while he is over at your name
 # seconds: he sets off along your name, reaches its end, and is back in his spot
 ENTRANCES = {"write": (0.2, 1.25, 2.0), "bounce": (0.2, 1.15, 1.9), "drift": (0.25, 1.5, 2.3), "peek": (0.3, 1.5, 2.3),
              "sleep": (0, 0, 0)}
@@ -229,7 +246,7 @@ def shade(color, amount):
                          for i in (1, 3, 5))
 
 
-def body(cx=CX, cy=CY):
+def body(cx, cy):
     """His outline: a superellipse, a little squarer than a circle."""
     pts = []
     for i in range(72):
@@ -279,8 +296,11 @@ def face(m, glasses=False):
 BLUSH, BLUSH_DEEP, LAVENDER, LAVENDER_DEEP = "#f2b3c3", "#e595aa", "#c6b8f3", "#a996e8"
 PAPER, GREY, FRAME, LEAD = "#f8f4ec", "#c9c0b6", "#6e655f", "#3a3633"
 U = R / 7.6                # the wardrobe is authored for a small him, 7.6 high; this scales it up
-# Everything below is drawn about his middle with y pointing up, as it is in the app.
-WORN = '<g transform="translate(%s %s) scale(1 -1)">%%s</g>' % (n(CX), n(CY))
+
+
+def worn(drawing):
+    """Everything he wears is drawn about his middle with y pointing up, as it is in the app."""
+    return '<g transform="translate(%s %s) scale(1 -1)">%s</g>' % (n(CX), n(CY), drawing)
 
 
 def pencil():
@@ -292,7 +312,7 @@ def pencil():
                                                        % (n(x), n(y), n(wide), n(h), n(r), color))
     tip = lambda back, half, color: ('<path d="M%s %sL%s 0L%s %sZ" fill="%s"/>'
                                       % (n(length - back), n(-half), n(length), n(length - back), n(half), color))
-    return WORN % ('<g transform="translate(%s %s) rotate(%s)">%s</g>' % (
+    return worn('<g transform="translate(%s %s) rotate(%s)">%s</g>' % (
         n(x0), n(y0), n(math.degrees(math.atan2(y1 - y0, x1 - x0))),
         box(-0.2 * u, 3 * u, BLUSH_DEEP, r=1.1 * u) + box(2.5 * u, 1.3 * u, GREY)                 # eraser, ferrule
         + box(3.8 * u, length - 7.4 * u, LAVENDER_DEEP) + box(3.8 * u, length - 7.4 * u, LAVENDER, h=w * 0.45)
@@ -309,7 +329,7 @@ def scarf():
             % (n(R * 0.48), n(y - th * 0.45), n(-1.7 * u), n(-5.2 * u), n(3.6 * u), n(5.4 * u), n(0.8 * u), BLUSH,
                "".join('<rect x="%s" y="%s" width="%s" height="%s" fill="%s"/>' % (n(-1.7 * u), n(at_y * u), n(3.6 * u), n(0.65 * u), PAPER)
                        for at_y in (-3.9, -2.8))))
-    return WORN % ('<clipPath id="neck"><path transform="scale(1.09 1.06)" d="%s"/></clipPath>'
+    return worn('<clipPath id="neck"><path transform="scale(1.09 1.06)" d="%s"/></clipPath>'
                    '<path clip-path="url(#neck)" d="%s" fill="%s"/>%s' % (body(0, 0), wrap, BLUSH_DEEP, tail))
 
 
@@ -357,7 +377,7 @@ def hat(which):
                '<clipPath id="cone"><path d="%s"/></clipPath>%s<rect clip-path="url(#cone)" x="%s" y="%s" width="%s" height="%s" fill="%s"/></g>'
                % (n(R * 0.08), n(R * 0.8), n(R * 1.12), n(1.4 * u), FRAME, cone, fill(cone, FRAME),
                   n(-5 * u), n(0.7 * u), n(10 * u), n(1.5 * u), LAVENDER))
-    return WORN % out
+    return worn(out)
 
 
 def extras(mood, t):
@@ -377,6 +397,8 @@ def extras(mood, t):
         shapes = ['<circle r="7"/>', '<path d="M0 -8L7.5 5.5L-7.5 5.5Z"/>', '<rect x="-6" y="-6" width="12" height="12"/>',
                   '<path d="M0 -8L8 0L0 8L-8 0Z"/>', '<circle r="5.5"/>', '<path d="M0 -7L6.5 5L-6.5 5Z"/>']
         spots = [(-148, VIOLET), (-112, BLUE), (-66, PINK), (-28, VIOLET), (-172, PINK), (-6, BLUE)]
+        if PHONE:                                   # the first two stay out from behind his bubble
+            spots[:2] = [(-196, VIOLET), (-88, BLUE)]
         out = []
         for i, (deg, color) in enumerate(spots):
             a = math.radians(deg)
@@ -398,12 +420,12 @@ def entrance(s):
     return "write" if s["mood"] == "focused" or "pencil" in s["items"] else "drift"
 
 
-def enter(kind, t, skin, text, size, base):
+def enter(kind, t, skin, text, size):
     """His entrance when the card loads. Returns its CSS, the name (whole, or letter by letter so
     each can arrive as he passes), and the magnifying glass if he has one."""
     start, end, home = ENTRANCES[kind]
     words = ('<text%%s x="%d" y="%d" font-size="%d" font-weight="650" fill="%s"%%s style="letter-spacing:-.04em">%%s</text>'
-             % (TEXT_X, base, size, t["ink"]))
+             % (TEXT_X, BASE, size, t["ink"]))
     whole = words % ("", "", html.escape(text))
     if kind == "sleep":
         return "", whole, ""
@@ -412,12 +434,13 @@ def enter(kind, t, skin, text, size, base):
         w = (wide(ch) - 0.04) * size                # the name is set .04em tight
         centers.append(x + w / 2)
         x += w
-    left, right, y = centers[0] - 6, centers[-1] + 16, base - size * 0.36
+    left, right, y = centers[0] - 6, centers[-1] + 16, BASE - size * 0.36
     at = lambda sec: n(sec / home * 100)
     spot = lambda px, py, size: "transform:translate(%spx,%spx) scale(%s)" % (n(px - CX), n(py - CY), n(size))
     css, glass = "", ""
-    if kind == "peek":                       # the glass goes along the name; he leans over it from above
-        r, big, dx, dy = 27, 1.5, 58, -45
+    if kind == "peek":                       # the glass goes along the name; he leans over it from above, or from below on a phone
+        r, big = 27, 1.5
+        dx, dy = (0, 60) if PHONE else (58, -45)
         left, right = centers[0] + 2, centers[-1] + 4
         ax, ay = left + dx, y + dy            # where he is, as the glass starts out
         lean = math.hypot(dx, dy)
@@ -441,9 +464,11 @@ def enter(kind, t, skin, text, size, base):
         frames = ["0%%,%s%%{%s}" % (at(start), spot(ax, ay, PEN)), "%s%%{%s}" % (at(end), spot(right + dx, ay, PEN))]
         last, name = (right + dx, ay), whole
     else:
+        if PHONE:                            # the name is near the top of this card, so he keeps lower and hops less
+            y, right = BASE - 4, min(right, W - 40)
         # how he moves along it: a pen's small up and down, four hops, or one slow wave
         steps = {"write": [0 if i == 8 else (4 if i % 2 else -4) for i in range(1, 9)],
-                 "bounce": [-28 * (0, 0.75, 1, 0.75)[i % 4] for i in range(1, 17)],
+                 "bounce": [(-16 if PHONE else -28) * (0, 0.75, 1, 0.75)[i % 4] for i in range(1, 17)],
                  "drift": [-4 - 8 * math.sin(i / 12 * 3 * math.pi) for i in range(1, 13)]}[kind]
         frames = ["0%%,%s%%{%s}" % (at(start), spot(left, y + (-4 if kind == "drift" else 0), PEN))]
         for i, lift in enumerate(steps, 1):
@@ -460,9 +485,18 @@ def enter(kind, t, skin, text, size, base):
                    "@keyframes ink{0%%{stroke-dashoffset:400;fill-opacity:0;stroke-opacity:1}60%%{stroke-dashoffset:0;fill-opacity:0;stroke-opacity:1}"
                    "100%%{stroke-dashoffset:0;fill-opacity:1;stroke-opacity:0}}" % (0.75 if kind == "write" else 0.55))
             name = words % (' class="name"', ' stroke="%s"' % skin, letters)
-    frames.append("%s%%{%s;animation-timing-function:ease-in-out}" % (at(end + 0.12), spot(last[0], last[1], PEN)))
-    frames.append("%s%%{%s;animation-timing-function:ease-in-out}"
-                  % (at((end + 0.12 + home) / 2), spot((last[0] + CX) / 2, min(last[1], CY) - 14, (PEN + 1) / 2)))
+    # and back to his spot: over in one jump, or down in a curve around the end of the words
+    if PHONE:
+        away, turn = end + 0.12, (2 * (W - 55) - (last[0] + CX) / 2, (last[1] + CY) / 2)
+        for i in range(9):
+            u = i / 8 * i / 8 * (3 - 2 * i / 8)
+            curve = [(1 - u) ** 2 * a + 2 * u * (1 - u) * b + u * u * c for a, b, c in zip(last, turn, (CX, CY))]
+            frames.append("%s%%{%s}" % (at(away + (home - away) * i / 8), spot(*curve, PEN + (1 - PEN) * u)))
+        frames.pop()                         # the last of these is where he ends up anyway
+    else:
+        frames.append("%s%%{%s;animation-timing-function:ease-in-out}" % (at(end + 0.12), spot(last[0], last[1], PEN)))
+        frames.append("%s%%{%s;animation-timing-function:ease-in-out}"
+                      % (at((end + 0.12 + home) / 2), spot((last[0] + CX) / 2, min(last[1], CY) - 14, (PEN + 1) / 2)))
     frames.append("100%{transform:translate(0,0) scale(1)}")
     css += (".go{transform-origin:%spx %spx;animation:go %ss both linear}@keyframes go{%s}"
             % (n(CX), n(CY), n(home), "".join(frames)))
@@ -473,8 +507,10 @@ def bubble(text, color):
     """What he says, on a scrap of paper in his color. The paper's edge wobbles; the words don't."""
     if not text:
         return ""
+    if PHONE and len(text) > 18:             # there is less room beside him here
+        text = text.replace("wow wow", "wow")
     w = len(text) * 7.7 + 30
-    x, y = CX - R * 0.95 - w, CY - R - 30
+    x, y = (max(10, CX - R * 0.4 - w), CY - R - 43) if PHONE else (CX - R * 0.95 - w, CY - R - 30)
     return ('<g class="say" style="transform-origin:%spx %spx"><g filter="url(#scrap)"><rect x="%s" y="%s" width="%s" height="32" rx="16" fill="%s"/></g>'
             '<text x="%s" y="%s" text-anchor="middle" font-size="15" font-weight="650" fill="%s">%s</text></g>'
             % (n(x + w), n(y + 32), n(x), n(y), n(w), color, n(x + w / 2), n(y + 21), EYE, text))
@@ -537,6 +573,29 @@ text{font-family:HG,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.01em}
 def fit(text, size, least=11, more=0):
     """The font size at which `text`, and `more` ems beside it, stay clear of him."""
     return max(least, min(size, int(ROOM / max(sum(map(wide, text)) + more, 1))))
+
+
+def under(me, t):
+    """The lines under the name, each as its font size, its color, its plain words, its bold words and
+    the logo that goes with those. Whatever follows " at " in the role is bold. On the phone card, a
+    line that would have to shrink a lot to fit is broken in two instead."""
+    doing, _, place = me["role"].rpartition(" at ")
+    doing += " at " if doing else ""
+    rows = [(17, t["ink"], doing, place, me["logo"]), (15, t["muted"], me["fields"], "", None)]
+    extra = lambda mark: sum(CHIP) + CHIP[1] + CHIP[0] * (mark[2] - 1) if mark else 0
+    out = []
+    for size, color, plain, bold, mark in rows:
+        parts = [(plain, bold, mark)] if plain or bold else []
+        if PHONE and parts and fit(plain + bold, size, more=extra(mark)) < size * 0.8:
+            text = plain or bold
+            breaks = [m.start() for m in re.finditer("(?<=,) ", text)] or [m.start() for m in re.finditer(" ", text)]
+            if plain and bold:
+                parts = [(plain, "", None), ("", bold, mark)]
+            elif breaks and not mark:
+                cut = min(breaks, key=lambda i: abs(i - len(text) / 2))
+                parts = [(half, "", None) if plain else ("", half, None) for half in (text[:cut], text[cut + 1:])]
+        out += [(fit(p + b, size, more=extra(m)), color, p, b, m) for p, b, m in parts]
+    return out
 
 
 def logo(path):
@@ -626,46 +685,43 @@ def paints(t, skin):
         '<stop offset="1" stop-color="#fff3d6" stop-opacity=".95"/></linearGradient>',
         '<linearGradient id="far" x1=".9" y1=".1" x2=".1" y2=".9"><stop offset=".45" stop-color="#2a1a3a" stop-opacity="0"/>'
         '<stop offset="1" stop-color="#2a1a3a" stop-opacity=".34"/></linearGradient>',
-        '<clipPath id="within"><path d="%s"/></clipPath>' % body(),
+        '<clipPath id="within"><path d="%s"/></clipPath>' % body(CX, CY),
         '<radialGradient id="edge" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#1a0f08" stop-opacity="0"/>'
         '<stop offset="1" stop-color="#1a0f08" stop-opacity="%s"/></radialGradient>' % n(t["edge"]),
     ])
 
 
-def draw(s, theme, me):
-    t, m = THEMES[theme], MOODS[s["mood"]]
+def draw(s, theme, me, card="wide"):
+    t, m, kind = THEMES[theme], MOODS[s["mood"]], entrance(s)
+    lay_out(card)
+    rows = under(me, t)
+    lay_out(card, len(rows))
     paint = lambda color: mix(color, "#b7a696", 0.2)     # a screen color as a paint: a little warm gray mixed in
     skin = paint(m["skin"])
     css = ("@font-face{font-family:HG;font-weight:400 700;src:url(data:font/woff2;base64,%s) format('woff2')}"
            % base64.b64encode(open(os.path.join(HERE, "HankenGrotesk.woff2"), "rb").read()).decode())
-    kind = entrance(s)
     css += (SHARED.replace("@CX@", n(CX)).replace("@CY@", n(CY)).replace("@GROUND@", n(GROUND))
             .replace("@MOOD@", MOTION[s["mood"]]).replace("@HOME@", n(ENTRANCES[kind][2])))
     clips, eyes = face(m, "glasses" in s["items"])
     head = [i for i in s["items"] if i in ("beanie", "nightcap", "party", "witch")]
-    # the two smaller lines; whatever follows " at " in the first is set in bold, or on a scrap with its logo
-    doing, _, place = me["role"].rpartition(" at ")
-    doing += " at " if doing else ""
-    mark = me.get("logo") if place else None
-    lines = [(17, t["ink"], html.escape(doing.rstrip() if mark else doing) + ("" if mark else '<tspan font-weight="650">%s</tspan>' % html.escape(place)),
-              me["role"], sum(CHIP) + CHIP[1] + CHIP[0] * (mark[2] - 1) if mark else 0),
-             (15, t["muted"], html.escape(me["fields"]), me["fields"], 0)]
-    lines = [l for l in lines if l[3]]
-    base = 113 + (2 - len(lines)) * 12          # the name's baseline: lower when there is less under it
-    scrap = ""
-    if mark and lines[0][3] == me["role"]:
-        size = fit(me["role"], 17, more=lines[0][4])
-        scrap = chip(place, mark, me.get("color") or t["ink"], TEXT_X + 2 + sum(map(wide, doing)) * size, base + 41, size, t)
-    arrive, name, glass = enter(kind, t, skin, me["name"], fit(me["name"], 48), base)
+    small = scraps = ""
+    for i, (size, color, plain, bold, mark) in enumerate(rows):
+        x, y = TEXT_X + 2, BASE + 41 + i * 25
+        small += ('<text x="%d" y="%d" font-size="%d" fill="%s">%s</text>'
+                  % (x, y, size, color, html.escape(plain.rstrip()) if mark or not bold else
+                     html.escape(plain) + '<tspan font-weight="650">%s</tspan>' % html.escape(bold)))
+        if mark:
+            scraps += chip(bold, mark, me["color"] or t["ink"], x + sum(map(wide, plain)) * size, y, size, t)
+    arrive, name, glass = enter(kind, t, skin, me["name"], fit(me["name"], 48))
     css += arrive
     stats = (["%d this week" % s["week"]] if s["week"] else []) + ["%s this year" % format(s["year"], ",")]
     names = {"pencil": "a pencil behind his ear", "glasses": "reading glasses", "scarf": "a scarf", "beanie": "a beanie",
              "nightcap": "a nightcap", "party": "a party hat", "witch": "a witch hat"}
     label = ("%s. %sA small round creature beside the words is %s%s; his mood and what he wears follow recent commits."
-             % (me["name"], "".join(l[3] + ". " for l in lines), s["mood"], "".join(", with " + names[i] for i in s["items"])))
+             % (me["name"], "".join(line + ". " for line in (me["role"], me["fields"]) if line), s["mood"], "".join(", with " + names[i] for i in s["items"])))
     thin = lambda color: mix(paint(color), "#ffffff", t["tint"])
     wash = '<g filter="url(#%s)" opacity="%s"><ellipse cx="%s" cy="%s" rx="%d" ry="%d" fill="%s"/></g>'
-    outline = body()
+    outline = body(CX, CY)
     edge = '<g clip-path="url(#within)"><g filter="url(#soften)"><path d="%s" fill="none" stroke="url(#%s)" stroke-width="%d"/></g></g>'
     return "".join([
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" aria-label="%s">' % (W, H, W, H, html.escape(label)),
@@ -677,16 +733,14 @@ def draw(s, theme, me):
         '<g clip-path="url(#card)">',
         '<rect width="%d" height="%d" fill="%s"/>' % (W, H, t["bg"]),
         '<rect width="%d" height="%d" filter="url(#sheet)" opacity="%s"/>' % (W, H, n(t["sheet"])),
-        wash % ("wash3", n(t["washes"][2]), 800, 20, 110, 80, thin(m["glow"][1])),
+        wash % ("wash3", n(t["washes"][2]), W - 30, 20, 110, 80, thin(m["glow"][1])),
         wash % ("wash", n(t["washes"][0]), n(CX + 30), n(CY + 40), 170, 112, thin(m["skin"])),
         wash % ("wash2", n(t["washes"][1]), n(CX - 150), n(CY + 100), 120, 64, thin(m["glow"][0])),
         '<rect width="%d" height="%d" fill="url(#edge)"/>' % (W, H),
         "</g>",
         # the words
         name,
-        "".join('<text x="%d" y="%d" font-size="%d" fill="%s">%s</text>' % (TEXT_X + 2, base + 41 + i * 25, fit(plain, size, more=more), color, marked)
-                for i, (size, color, marked, plain, more) in enumerate(lines)),
-        scrap,
+        small + scraps,
         # the numbers he is reacting to sit under him
         '<text x="%s" y="%s" text-anchor="middle" font-size="13" fill="%s" fill-opacity=".8" style="font-variant-numeric:tabular-nums">%s</text>'
         % (n(CX), n(GROUND + 30), t["ink"], '<tspan dx="7" fill-opacity=".6">·</tspan><tspan dx="7">'.join(stats) + "</tspan>" * (len(stats) - 1)),
@@ -732,8 +786,9 @@ def main():
         s["items"] = [i for i in a.items.split(",") if i]
     os.makedirs(a.out, exist_ok=True)
     for theme in THEMES:
-        with open(os.path.join(a.out, "mochi-%s.svg" % theme), "w") as f:
-            f.write(draw(s, theme, me))
+        for card, end in (("wide", ""), ("phone", "-phone")):
+            with open(os.path.join(a.out, "mochi-%s%s.svg" % (theme, end)), "w") as f:
+                f.write(draw(s, theme, me, card))
     print("drew him: %s%s (%d this week, %s this year)"
           % (s["mood"], "".join(", " + i for i in s["items"]), s["week"], format(s["year"], ",")))
 

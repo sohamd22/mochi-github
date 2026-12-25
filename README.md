@@ -37,11 +37,17 @@ Run it once from the Actions tab. Then put him at the top of your README:
 ```html
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="mochi-dark.svg">
+    <source media="(min-width: 501px) and (prefers-color-scheme: dark)" srcset="mochi-dark.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="mochi-dark-phone.svg">
+    <source media="(max-width: 500px)" srcset="mochi-light-phone.svg">
     <img alt="Mochi, whose mood follows my commits" src="mochi-light.svg" width="830">
   </picture>
 </p>
 ```
+
+On a phone you get a taller version of the card, with him under your name, because the wide one gets too small to read there. Keep the `<source>` lines in this order, or people who set GitHub to dark mode will get the phone card on their computers too.
+
+If you added him before there was a phone version, run the workflow again and then swap your snippet for this one.
 
 He's redrawn every six hours. `github-actions[bot]` makes those commits, not you, so his mood won't recursively change :)
 
@@ -79,7 +85,7 @@ Everything he wears is there for a reason:
 ## Try him out
 
 ```sh
-python3 card.py --user you                    # saves mochi-light.svg and mochi-dark.svg
+python3 card.py --user you                    # saves mochi-light.svg, mochi-dark.svg and their phone versions
 python3 card.py --user you --mood thrilled    # or napping, daydreaming, curious, focused
 ```
 
@@ -87,7 +93,7 @@ You only need Python, there is nothing to install.
 
 Everything is in one file, `card.py`, so you can change whatever you like: his colors, what he says, what counts as a big day.
 
-There's no server and no account either. He's just two SVG files in your own repository, animated with CSS. If someone has reduced motion turned on, he stays still.
+There's no server and no account either. He's just four SVG files in your own repository, animated with CSS. If someone has reduced motion turned on, he stays still.
 
 ## Credits
 

@@ -2,5 +2,4 @@ __pycache__/
 .DS_Store
 
 # what card.py draws when you try him on here
-/mochi-light.svg
-/mochi-dark.svg
+/mochi-*.svg

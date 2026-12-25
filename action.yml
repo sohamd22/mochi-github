@@ -28,7 +28,7 @@ inputs:
     description: Whose contribution graph to read.
     default: ${{ github.repository_owner }}
   path:
-    description: The folder to save mochi-light.svg and mochi-dark.svg in.
+    description: The folder to save the four pictures (mochi-light.svg, mochi-dark.svg and their -phone versions) in.
     default: "."
   token:
     description: Used to read your contribution graph.
@@ -61,7 +61,7 @@ runs:
       env:
         MOCHI_PATH: ${{ inputs.path }}
       run: |
-        pictures=("$MOCHI_PATH/mochi-light.svg" "$MOCHI_PATH/mochi-dark.svg")
+        pictures=("$MOCHI_PATH"/mochi-{light,dark}{,-phone}.svg)
         git add "${pictures[@]}"
         if git diff --cached --quiet -- "${pictures[@]}"; then echo "he hasn't changed"; exit 0; fi
         git config user.name "github-actions[bot]"
